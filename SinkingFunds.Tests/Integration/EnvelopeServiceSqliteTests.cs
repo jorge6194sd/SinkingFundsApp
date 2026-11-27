@@ -42,7 +42,7 @@ namespace SinkingFunds.Tests.Integration
         {
             //Arrange
             //using application project to orchestrate the envelope creation
-            Envelope testEnvelope = _service.CreateEnvelope("test-envelope");
+            Envelope testEnvelope = _service.CreateEnvelope("test-envelope", "123");
             _service.DepositToEnvelope(testEnvelope.Id, "dummy-desposit", 40m, DateTime.Now);
 
             //Act

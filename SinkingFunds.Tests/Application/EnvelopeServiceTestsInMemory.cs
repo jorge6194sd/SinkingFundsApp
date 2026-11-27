@@ -59,7 +59,7 @@ namespace SinkingFunds.Tests.Application
         public void DepositToEnvelope_LoadsById_AndCallsDeposit()
         {
             //arrange
-            Envelope carFund = new Envelope("Car Fund");
+            Envelope carFund = new Envelope("Car Fund", "123");
             _repo.Add(carFund);
             string despoitDescription = "weekly 20 dollar contribution";
             decimal depositAmount = 20;
@@ -79,7 +79,7 @@ namespace SinkingFunds.Tests.Application
         public void WithdrawFromEnvelope_LoadsById_AndCallsWithdraw()
         {
             //arrange
-            Envelope houseFund = new Envelope("House Fund");
+            Envelope houseFund = new Envelope("House Fund", "123");
             _repo.Add(houseFund);
             string despoitDescription = "monthly 100 dollar contribution";
             decimal depositAmount = 100;

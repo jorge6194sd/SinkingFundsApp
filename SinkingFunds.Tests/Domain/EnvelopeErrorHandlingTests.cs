@@ -12,14 +12,14 @@ namespace SinkingFunds.Tests.Domain
         public void Envelope_MissingName_Throws()
         {
             // Act and Assert
-            Assert.Throws<ArgumentException>(() => new Envelope(""));
+            Assert.Throws<ArgumentException>(() => new Envelope("", "123"));
         }
 
         [Fact]
         public void Deposit_MissingDescription_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentException>(() =>
@@ -30,7 +30,7 @@ namespace SinkingFunds.Tests.Domain
         public void Withdraw_MissingDescription_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentException>(() =>
@@ -41,7 +41,7 @@ namespace SinkingFunds.Tests.Domain
         public void Deposit_ZeroAmount_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -52,7 +52,7 @@ namespace SinkingFunds.Tests.Domain
         public void Withdraw_ZeroAmount_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -63,7 +63,7 @@ namespace SinkingFunds.Tests.Domain
         public void Deposit_NegativeAmount_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -74,7 +74,7 @@ namespace SinkingFunds.Tests.Domain
         public void Withdraw_NegativeAmount_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -85,7 +85,7 @@ namespace SinkingFunds.Tests.Domain
         public void Withdraw_AmountExceedsBalance_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
             testEnvelope.Deposit("initial deposit", 20, DateTime.Now);
 
             // Act and Assert
@@ -97,7 +97,7 @@ namespace SinkingFunds.Tests.Domain
         public void SetTargetAmount_ZeroAmount_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -108,7 +108,7 @@ namespace SinkingFunds.Tests.Domain
         public void SetTargetAmount_NegativeAmount_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -119,7 +119,7 @@ namespace SinkingFunds.Tests.Domain
         public void SetTargetAmount_Above1000_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -130,7 +130,7 @@ namespace SinkingFunds.Tests.Domain
         public void SetRecurringRule_NullRule_Throws()
         {
             // Arrange
-            Envelope testEnvelope = new Envelope("test-envelope");
+            Envelope testEnvelope = new Envelope("test-envelope", "123");
 
             // Act and Assert
             Assert.Throws<ArgumentNullException>(() =>

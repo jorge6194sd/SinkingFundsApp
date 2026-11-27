@@ -70,13 +70,22 @@ namespace SinkingFunds.Infrastructure.Adapters
                         reader.GetDouble(ruleAmountOrdinal)
                     );
 
+            int ownerUserIdOrdinal =
+    reader.GetOrdinal("UserId");
+
+            string? ownerUserId =
+                reader.IsDBNull(ownerUserIdOrdinal)
+                    ? null
+                    : reader.GetString(ownerUserIdOrdinal);
+
             // Rehydrate the Envelope
             Envelope returnedEnvelope =
                 new Envelope(
                     id,
                     name,
                     isActive,
-                    targetAmount
+                    targetAmount,
+                    ownerUserId
                 );
 
             // MVP assumption:
@@ -226,9 +235,9 @@ namespace SinkingFunds.Infrastructure.Adapters
 
             // Create a new DB entry with this envelope's persisted fields
             string insertCommand =
-                "INSERT INTO Envelopes " +
-                "(Id, Name, IsActive, TargetAmount, RuleAmount) " +
-                "VALUES (@Id, @Name, @IsActive, @TargetAmount, @RuleAmount)";
+         "INSERT INTO Envelopes " +
+         "(Id, Name, IsActive, TargetAmount, RuleAmount, UserId) " +
+         "VALUES (@Id, @Name, @IsActive, @TargetAmount, @RuleAmount, @UserId)";
 
             using SqliteCommand commandObj = currConnection.CreateCommand();
             commandObj.CommandText = insertCommand;
@@ -252,6 +261,17 @@ namespace SinkingFunds.Infrastructure.Adapters
                     ? recurringRule.RuleAmount
                     : DBNull.Value
             );
+
+            if (string.IsNullOrWhiteSpace(envelope.OwnerUserId))
+            {
+                throw new ArgumentException(
+                    "A new envelope must have an owner.",
+                    nameof(envelope));
+            }
+
+            commandObj.Parameters.AddWithValue(
+                "@UserId",
+                envelope.OwnerUserId);
 
             commandObj.ExecuteNonQuery();
 

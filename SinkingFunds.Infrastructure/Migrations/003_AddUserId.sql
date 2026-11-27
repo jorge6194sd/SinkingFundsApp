@@ -1,0 +1,2 @@
+﻿ALTER TABLE Envelopes
+ADD UserId TEXT NULL;

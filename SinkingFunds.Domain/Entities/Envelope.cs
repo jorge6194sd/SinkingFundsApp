@@ -12,10 +12,11 @@ namespace SinkingFunds.Domain.Entities
         public Guid Id { get; private set; }
         public decimal? TargetAmount { get; private set; }
 
+        public string? OwnerUserId { get; private set; }
         private readonly Collection<Transaction> transactions;
         private RecurringRule? envelopeDepositRule;
 
-        public Envelope(string name)
+        public Envelope(string name, string ownerUserId)
         {
             this.Id = Guid.NewGuid();
             if (string.IsNullOrWhiteSpace(name))
@@ -28,13 +29,22 @@ namespace SinkingFunds.Domain.Entities
             this.IsActive = true;
             this.transactions = new Collection<Transaction>();
             this.envelopeDepositRule = null;
+            if (string.IsNullOrWhiteSpace(ownerUserId))
+            {
+                throw new ArgumentException(
+                    "An envelope owner is required",
+                    nameof(ownerUserId));
+
+            }
+            this.OwnerUserId = ownerUserId;
         }
 
         public Envelope(
     Guid id,
     string name,
     bool isActive,
-    decimal? targetAmount)
+    decimal? targetAmount,
+    string? ownerUserId)
         {
             this.Id = id;
 
@@ -56,6 +66,7 @@ namespace SinkingFunds.Domain.Entities
 
             this.transactions = new Collection<Transaction>();
             this.envelopeDepositRule = null;
+            this.OwnerUserId = ownerUserId;
         }
 
         public void Deposit(string description, decimal amount, DateTime occuredOn)

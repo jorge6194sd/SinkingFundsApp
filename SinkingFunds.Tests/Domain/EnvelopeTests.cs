@@ -10,7 +10,7 @@ namespace SinkingFunds.Tests.Domain
         public void Envelope_ShouldStartAtZero()
         {
             //Arrange
-            Envelope testEnvelope = new Envelope("test starter envelope");
+            Envelope testEnvelope = new Envelope("test starter envelope", "123");
 
             //Act
 
@@ -23,7 +23,7 @@ namespace SinkingFunds.Tests.Domain
         public void Envelope_DepositShouldIncreaseBalance()
         {
             //Arrange
-            Envelope testEnvelope = new Envelope("test starter envelope");
+            Envelope testEnvelope = new Envelope("test starter envelope", "123");
 
             //Act
             testEnvelope.Deposit("test amount", 10, DateTime.Now);
@@ -37,7 +37,7 @@ namespace SinkingFunds.Tests.Domain
         public void Envelope_WithdrawShouldDecreaseBalance()
         {
             //Arrange
-            Envelope testEnvelope = new Envelope("test starter envelope");
+            Envelope testEnvelope = new Envelope("test starter envelope", "123");
             testEnvelope.Deposit("test amount", 10, DateTime.Now);
 
             //Act

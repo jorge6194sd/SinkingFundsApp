@@ -21,7 +21,7 @@ namespace SinkingFunds.Tests.Infrastructure
                 File.Delete(dbPath);
             }
             string connString = $"Data Source={dbPath}";
-            Envelope fakeEnvelope = new Envelope("test-sql-envelope");
+            Envelope fakeEnvelope = new Envelope("test-sql-envelope", "123");
             SqliteSchemaInitializer testSqlInitializer = new SqliteSchemaInitializer(connString);
             testSqlInitializer.SchemaVerification(); 
             SqliteEnvelopeRepository fakeSqlAdapter1 = new SqliteEnvelopeRepository(connString);
@@ -51,7 +51,7 @@ namespace SinkingFunds.Tests.Infrastructure
                 File.Delete(dbPath);
             }
             string connString = $"Data Source={dbPath}";
-            Envelope fakeTransactionsEnvelope = new Envelope("test-transactions-envelope");
+            Envelope fakeTransactionsEnvelope = new Envelope("test-transactions-envelope", "123");
             SqliteSchemaInitializer testTransactionsSqlInitializer = new SqliteSchemaInitializer(connString);
             testTransactionsSqlInitializer.SchemaVerification();
             SqliteEnvelopeRepository testTransactionsRepository = new SqliteEnvelopeRepository(connString);
@@ -98,7 +98,7 @@ namespace SinkingFunds.Tests.Infrastructure
                 File.Delete(dbPath);
             }
             string connString = $"Data Source={dbPath}";
-            Envelope fakeTargetAmountEnvelope = new Envelope("test-target-amount-change-envelope");
+            Envelope fakeTargetAmountEnvelope = new Envelope("test-target-amount-change-envelope", "123");
             SqliteSchemaInitializer targetAmtSchema = new SqliteSchemaInitializer(connString);
             targetAmtSchema.SchemaVerification();
             SqliteEnvelopeRepository targetAmtRepo = new SqliteEnvelopeRepository(connString);

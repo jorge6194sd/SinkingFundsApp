@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using SinkingFunds.Web.Dtos;
 using SinkingFunds.Application.Services;
+using System.Security.Claims;
 
 namespace SinkingFunds.Web.Controllers
 {
@@ -26,7 +27,15 @@ namespace SinkingFunds.Web.Controllers
         [HttpPost]
         public IActionResult CreateEnvelope([FromBody] CreateRequest request)
         {
-            var envelope = _envelopeService.CreateEnvelope(request.Name);
+            string? ownerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if(User.Identity?.IsAuthenticated != true || string.IsNullOrWhiteSpace(ownerUserId))
+            {
+                return Unauthorized();
+            }
+
+            var envelope = _envelopeService.CreateEnvelope(request.Name, ownerUserId);
+
             return Ok(envelope.Id);
         }
 

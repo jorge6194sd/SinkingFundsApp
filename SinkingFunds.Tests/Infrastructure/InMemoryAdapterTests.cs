@@ -11,7 +11,7 @@ namespace SinkingFunds.Tests.Infrastructure
         public void Add_ThenGetById()
         {
             //Arrange
-            Envelope fakeEnvelope = new Envelope("sample envelope");
+            Envelope fakeEnvelope = new Envelope("sample envelope", "123");
             InMemoryDb fakeInMemoryAdapter = new InMemoryDb();
             fakeInMemoryAdapter.Add(fakeEnvelope);
 

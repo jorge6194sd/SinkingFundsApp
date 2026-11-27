@@ -24,9 +24,9 @@ namespace SinkingFunds.Application.Services
             public string MonthsRemaining { get; set; }
         }
 
-        public Envelope CreateEnvelope(string targetName)
+        public Envelope CreateEnvelope(string targetName, string ownerUserId)
         {
-            Envelope newEnvelope = new Envelope(targetName);
+            Envelope newEnvelope = new Envelope(targetName, ownerUserId);
             repoType.Add(newEnvelope);
             return newEnvelope;
         }

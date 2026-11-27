@@ -35,7 +35,7 @@ namespace SinkingFunds.Tests.Application
         public void DepositToEnvelope()
         {
             //arrange
-            Envelope testEnvelope = _service.CreateEnvelope("app-test-car-fund");
+            Envelope testEnvelope = _service.CreateEnvelope("app-test-car-fund", "123");
             string despoitDescription = "weekly 20 dollar contribution";
             decimal depositAmount = 20;
             DateTime depositDate = DateTime.Now;
@@ -52,7 +52,7 @@ namespace SinkingFunds.Tests.Application
         public void WithdrawFromEnvelope()
         {
             //arrange
-            Envelope testEnvelope = _service.CreateEnvelope("app-test-car-fund");
+            Envelope testEnvelope = _service.CreateEnvelope("app-test-car-fund", "123");
             string despoitDescription = "weekly 20 dollar contribution";
             decimal depositAmount = 20;
             string withdrawDescription = "I need 10";
