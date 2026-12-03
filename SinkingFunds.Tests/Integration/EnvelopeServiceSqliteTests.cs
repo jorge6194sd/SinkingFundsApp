@@ -43,13 +43,13 @@ namespace SinkingFunds.Tests.Integration
             //Arrange
             //using application project to orchestrate the envelope creation
             Envelope testEnvelope = _service.CreateEnvelope("test-envelope", "123");
-            _service.DepositToEnvelope(testEnvelope.Id, "dummy-desposit", 40m, DateTime.Now);
+            _service.DepositToEnvelope(testEnvelope.Id, "dummy-desposit", 40m, DateTime.Now, "123");
 
             //Act
-            _service.DeleteEnvelope(testEnvelope.Id);
+            _service.DeleteEnvelope(testEnvelope.Id, "123");
 
             //Assert
-            Assert.Throws<KeyNotFoundException>(() => _repository.GetById(testEnvelope.Id));
+            Assert.Throws<KeyNotFoundException>(() => _repository.GetById(testEnvelope.Id, "123"));
         }
 
 

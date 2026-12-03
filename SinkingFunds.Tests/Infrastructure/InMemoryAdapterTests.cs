@@ -19,7 +19,7 @@ namespace SinkingFunds.Tests.Infrastructure
             fakeInMemoryAdapter.Add(fakeEnvelope);
 
             //Assert
-            Assert.Same(fakeEnvelope, fakeInMemoryAdapter.GetById(fakeEnvelope.Id));
+            Assert.Same(fakeEnvelope, fakeInMemoryAdapter.GetById(fakeEnvelope.Id, "123"));
 
         }
 

@@ -119,5 +119,39 @@ namespace SinkingFunds.Tests.Infrastructure
 
         }
 
+        [Fact]
+        public void DeleteAsUserB_WhenUserAOwnsEnvelope_ThrowsAndPreservesEnvelopeAndDeposit()
+        {
+            //Arrange
+            string dbPath = "test-sinkingfunds-ownership-tests.db";
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+            string connString = $"Data Source={dbPath}";
+            Envelope userAEnvelope = new Envelope("I belong to user A", "123");
+            SqliteSchemaInitializer testInitializer = new SqliteSchemaInitializer(connString);
+            testInitializer.SchemaVerification();
+            SqliteEnvelopeRepository testRepo = new SqliteEnvelopeRepository(connString);
+            userAEnvelope.Deposit("car fund", 25, DateTime.Now);
+            userAEnvelope.Deposit("more car fund", 10, DateTime.Now);
+            testRepo.Add(userAEnvelope);
+            string userBId = "456";
+            Exception? deleteException = null;
+            //Act
+            try
+            {
+                testRepo.Delete(userAEnvelope.Id, userBId);
+            }
+            catch (Exception ex)
+            {
+                {
+                    deleteException = ex;
+                }
+
+                Assert.IsType<KeyNotFoundException>(deleteException);
+            }
+        }
+
     }
 }

@@ -18,11 +18,11 @@ namespace SinkingFunds.Tests.Application
 
         private class FakeEnvelopeRepository : IEnvelopeRepository
         {
-            public void Delete(Guid id)
+            public void Delete(Guid id, string userId)
             {
                 throw new NotImplementedException();
             }
-            public IEnumerable<Envelope> GetAll()
+            public IEnumerable<Envelope> GetAll(string userId)
             {
                 throw new NotImplementedException();
             }
@@ -33,12 +33,12 @@ namespace SinkingFunds.Tests.Application
                 tempList.Add(envelope);
             }
 
-            public void Save(Envelope envelope)
+            public void Save(Envelope envelope, string userId)
             {
                 throw new NotImplementedException();
             }
 
-            public Envelope GetById(Guid id)
+            public Envelope GetById(Guid id, string userId)
             {
                 foreach (var envelope in tempList)
                 {
@@ -66,10 +66,10 @@ namespace SinkingFunds.Tests.Application
             DateTime depositDate = DateTime.Now;
 
             //act
-            _service.DepositToEnvelope(carFund.Id, despoitDescription, depositAmount, depositDate);
+            _service.DepositToEnvelope(carFund.Id, despoitDescription, depositAmount, depositDate, "21");
 
             //assert
-            Envelope returnedEnvelope = _repo.GetById(carFund.Id);
+            Envelope returnedEnvelope = _repo.GetById(carFund.Id, "123");
             Assert.Equal(20m, returnedEnvelope.GetAmount());
 
 
@@ -84,16 +84,16 @@ namespace SinkingFunds.Tests.Application
             string despoitDescription = "monthly 100 dollar contribution";
             decimal depositAmount = 100;
             DateTime depositDate = DateTime.Now;
-            _service.DepositToEnvelope(houseFund.Id, despoitDescription, depositAmount, depositDate);
+            _service.DepositToEnvelope(houseFund.Id, despoitDescription, depositAmount, depositDate, "123");
             string withdrawDescription = "20 dollar emergency withdrawal";
             decimal withdrawAmount = 20;
             DateTime withdrawDate = DateTime.Now;
 
             //act
-            _service.WithdrawFromEnvelope(houseFund.Id, withdrawDescription, withdrawAmount, withdrawDate);
+            _service.WithdrawFromEnvelope(houseFund.Id, withdrawDescription, withdrawAmount, withdrawDate, "123");
 
             //assert
-            Envelope returnedEnvelope = _repo.GetById(houseFund.Id);
+            Envelope returnedEnvelope = _repo.GetById(houseFund.Id, "123");
             Assert.Equal(80m, returnedEnvelope.GetAmount());
 
         }

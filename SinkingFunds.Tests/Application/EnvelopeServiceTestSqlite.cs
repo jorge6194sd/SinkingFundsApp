@@ -41,10 +41,10 @@ namespace SinkingFunds.Tests.Application
             DateTime depositDate = DateTime.Now;
 
             //act
-            _service.DepositToEnvelope(testEnvelope.Id, despoitDescription, depositAmount, depositDate);
+            _service.DepositToEnvelope(testEnvelope.Id, despoitDescription, depositAmount, depositDate, "123");
 
             //assert
-            Envelope returnedEnvelope = _repo.GetById(testEnvelope.Id);
+            Envelope returnedEnvelope = _repo.GetById(testEnvelope.Id, "123");
             Assert.Equal(20m, returnedEnvelope.GetAmount());
         }
 
@@ -58,13 +58,13 @@ namespace SinkingFunds.Tests.Application
             string withdrawDescription = "I need 10";
             decimal withdrawAmount = 10;
             DateTime depositDate = DateTime.Now;
-            _service.DepositToEnvelope(testEnvelope.Id, despoitDescription, depositAmount, depositDate);
+            _service.DepositToEnvelope(testEnvelope.Id, despoitDescription, depositAmount, depositDate, "123");
 
             //act
-            _service.WithdrawFromEnvelope(testEnvelope.Id, withdrawDescription, withdrawAmount, depositDate);
+            _service.WithdrawFromEnvelope(testEnvelope.Id, withdrawDescription, withdrawAmount, depositDate, "123");
 
             //assert
-            Envelope returnedEnvelope = _repo.GetById(testEnvelope.Id);
+            Envelope returnedEnvelope = _repo.GetById(testEnvelope.Id, "123");
             Assert.Equal(10m, returnedEnvelope.GetAmount());
         }
     }
