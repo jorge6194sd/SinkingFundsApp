@@ -19,7 +19,14 @@ namespace SinkingFunds.Web.Controllers
         [HttpGet("{id}/balance")]
         public IActionResult GetBalance(Guid id)
         {
-            decimal balance = _envelopeService.GetEnvelopeBalance(id);
+            string? ownerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(ownerUserId))
+            {
+                return Unauthorized();
+            }
+
+            decimal balance = _envelopeService.GetEnvelopeBalance(id, ownerUserId);
             return Ok(balance);
         }
 
@@ -29,7 +36,7 @@ namespace SinkingFunds.Web.Controllers
         {
             string? ownerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-            if(User.Identity?.IsAuthenticated != true || string.IsNullOrWhiteSpace(ownerUserId))
+            if (string.IsNullOrWhiteSpace(ownerUserId))
             {
                 return Unauthorized();
             }
@@ -43,7 +50,14 @@ namespace SinkingFunds.Web.Controllers
         [HttpDelete("{id}")]
         public IActionResult DeleteEnvelope(Guid id)
         {
-            _envelopeService.DeleteEnvelope(id);
+            string? ownerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(ownerUserId))
+            {
+                return Unauthorized();
+            }
+
+            _envelopeService.DeleteEnvelope(id, ownerUserId);
             return NoContent();
         }
 
@@ -51,7 +65,14 @@ namespace SinkingFunds.Web.Controllers
         [HttpPost("{id}/withdraw")]
         public IActionResult Withdraw(Guid id, [FromBody] WithdrawRequest request)
         {
-            _envelopeService.WithdrawFromEnvelope(id, request.Description, request.Amount, DateTime.UtcNow);
+            string? ownerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(ownerUserId))
+            {
+                return Unauthorized();
+            }
+
+            _envelopeService.WithdrawFromEnvelope(id, request.Description, request.Amount, DateTime.UtcNow, ownerUserId);
             return NoContent();
         }
 
@@ -59,7 +80,14 @@ namespace SinkingFunds.Web.Controllers
         [HttpPost("{id}/deposit")]
         public IActionResult Deposit(Guid id, [FromBody] DepositRequest request)
         {
-            _envelopeService.DepositToEnvelope(id, request.Description, request.Amount, DateTime.UtcNow);
+            string? ownerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(ownerUserId))
+            {
+                return Unauthorized();
+            }
+
+            _envelopeService.DepositToEnvelope(id, request.Description, request.Amount, DateTime.UtcNow, ownerUserId);
             return NoContent();
         }
 
@@ -68,7 +96,14 @@ namespace SinkingFunds.Web.Controllers
         [HttpPut("{id}/target")]
         public IActionResult UpdateTarget(Guid id, [FromBody] UpdateTargetAmountRequest request)
         {
-            _envelopeService.UpdateTargetAmount(id, request.TargetAmount);
+            string? ownerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(ownerUserId))
+            {
+                return Unauthorized();
+            }
+
+            _envelopeService.UpdateTargetAmount(id, request.TargetAmount, ownerUserId);
             return NoContent();
         }
 
@@ -76,14 +111,28 @@ namespace SinkingFunds.Web.Controllers
         [HttpPut("{id}/monthly-contribution")]
         public IActionResult UpdateRule(Guid id, [FromBody] UpdateMonthlyContributionRequest request)
         {
-            _envelopeService.SetMonthlyContribution(id, request.Amount);
+            string? ownerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(ownerUserId))
+            {
+                return Unauthorized();
+            }
+
+            _envelopeService.SetMonthlyContribution(id, request.Amount, ownerUserId);
             return NoContent();
         }
 
         [HttpGet]
         public IActionResult GetAllEnvelopes()
         {
-            var envelopeSummaries = _envelopeService.GetAllEnvelopeSummaries();
+            string? ownerUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(ownerUserId))
+            {
+                return Unauthorized();
+            }
+
+            var envelopeSummaries = _envelopeService.GetAllEnvelopeSummaries(ownerUserId);
             return Ok(envelopeSummaries);
         }
     }

@@ -12,7 +12,7 @@ namespace SinkingFunds.Infrastructure.Adapters
     {
         private List<Envelope> envelopes { get; set; } = new List<Envelope>();
     
-        public void Delete(Guid id)
+        public void Delete(Guid id, string userId)
         {
             throw new NotImplementedException();
         }
@@ -21,18 +21,18 @@ namespace SinkingFunds.Infrastructure.Adapters
             envelopes.Add(envelope);
         }
 
-        public void Save(Envelope envelope)
+        public void Save(Envelope envelope, string userId)
         {
             throw new NotImplementedException();
         }
 
-        public IEnumerable<Envelope> GetAll()
+        public IEnumerable<Envelope> GetAll(string userId)
         {
             throw new NotImplementedException();
         }
 
 
-        public Envelope GetById(Guid id)
+        public Envelope GetById(Guid id, string userId)
         {
             foreach (var envelope in envelopes) 
             {

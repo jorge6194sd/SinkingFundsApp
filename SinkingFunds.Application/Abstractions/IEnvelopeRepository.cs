@@ -7,13 +7,13 @@ namespace SinkingFunds.Application.Abstractions
     {
          void Add(Envelope envelope);
 
-         Envelope GetById(Guid lookupId);
+         Envelope GetById(Guid lookupId, string userId);
 
-        void Save(Envelope envelope);
+        void Save(Envelope envelope, string userId);
 
-        IEnumerable<Envelope> GetAll();
+        IEnumerable<Envelope> GetAll(string userId);
 
-        void Delete(Guid id);
+        void Delete(Guid id, string userId);
 
     }
 }

@@ -30,28 +30,28 @@ namespace SinkingFunds.Application.Services
             repoType.Add(newEnvelope);
             return newEnvelope;
         }
-        public void DepositToEnvelope(Guid envelopeId, string depositDescription, decimal depositQuantity, DateTime depositDate)
+        public void DepositToEnvelope(Guid envelopeId, string depositDescription, decimal depositQuantity, DateTime depositDate, string userId)
         {
-            Envelope envelope = repoType.GetById(envelopeId);
+            Envelope envelope = repoType.GetById(envelopeId, userId);
             envelope.Deposit(depositDescription, depositQuantity, depositDate);
-            repoType.Save(envelope);
+            repoType.Save(envelope, userId);
         }
 
-        public void WithdrawFromEnvelope(Guid envelopeId, string withdrawDescription, decimal withdrawQuantity, DateTime withdrawDate)
+        public void WithdrawFromEnvelope(Guid envelopeId, string withdrawDescription, decimal withdrawQuantity, DateTime withdrawDate, string userId)
         {
-            Envelope envelope = repoType.GetById(envelopeId);
+            Envelope envelope = repoType.GetById(envelopeId, userId);
             envelope.Withdraw(withdrawDescription, withdrawQuantity, withdrawDate);
-            repoType.Save(envelope);
+            repoType.Save(envelope, userId);
         }
-        public decimal GetEnvelopeBalance(Guid envelopeId)
+        public decimal GetEnvelopeBalance(Guid envelopeId, string userId)
         {
-            Envelope envelope = repoType.GetById(envelopeId);
+            Envelope envelope = repoType.GetById(envelopeId, userId);
             return envelope.GetAmount();
         }
 
-        public IEnumerable<EnvelopeSummary> GetAllEnvelopeSummaries()
+        public IEnumerable<EnvelopeSummary> GetAllEnvelopeSummaries(string userId)
         {
-            IEnumerable<Envelope> envelopesList = repoType.GetAll();
+            IEnumerable<Envelope> envelopesList = repoType.GetAll(userId);
             return GetEnvelopeSummaries(envelopesList);
         }
 
@@ -102,20 +102,20 @@ namespace SinkingFunds.Application.Services
             return returnedEnvelopes;
         }
 
-        public void DeleteEnvelope(Guid id)
+        public void DeleteEnvelope(Guid id, string userId)
         {
-            repoType.Delete(id);
+            repoType.Delete(id, userId);
         }
-        public void UpdateTargetAmount(Guid envelopeId, decimal amt)
+        public void UpdateTargetAmount(Guid envelopeId, decimal amt, string userId)
         {
-            Envelope targetEnvelope = repoType.GetById(envelopeId);
+            Envelope targetEnvelope = repoType.GetById(envelopeId, userId);
             targetEnvelope.SetTargetAmount(amt);
-            repoType.Save(targetEnvelope);
+            repoType.Save(targetEnvelope, userId);
         }
 
-        public void SetMonthlyContribution(Guid envelopeId, decimal amount)
+        public void SetMonthlyContribution(Guid envelopeId, decimal amount, string userId)
         {
-            Envelope envelope = repoType.GetById(envelopeId);
+            Envelope envelope = repoType.GetById(envelopeId, userId);
 
             RecurringRule monthlyRule = new RecurringRule(
                 frequency: 1,
@@ -126,7 +126,7 @@ namespace SinkingFunds.Application.Services
 
             envelope.SetRecurringRule(monthlyRule);
 
-            repoType.Save(envelope);
+            repoType.Save(envelope, userId);
         }
     }
 }

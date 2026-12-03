@@ -22,17 +22,18 @@ namespace SinkingFunds.Infrastructure.Adapters
             return newConnection;
         }
 
-        public Envelope GetById(Guid id)
+        public Envelope GetById(Guid id, string userId)
         {
             using SqliteConnection currConnection = CreateConnection();
             currConnection.Open();
 
             // Lookup the target envelope based off its ID
-            string lookupEnvelope = "SELECT * FROM Envelopes WHERE Id = @Id";
+            string lookupEnvelope = "SELECT * FROM Envelopes WHERE Id = @Id AND UserId = @UserId";
 
             using SqliteCommand lookupEnvelopeCmd = currConnection.CreateCommand();
             lookupEnvelopeCmd.CommandText = lookupEnvelope;
             lookupEnvelopeCmd.Parameters.AddWithValue("@Id", id.ToString());
+            lookupEnvelopeCmd.Parameters.AddWithValue("@UserId", userId);
 
             using SqliteDataReader reader = lookupEnvelopeCmd.ExecuteReader();
 
@@ -176,57 +177,100 @@ namespace SinkingFunds.Infrastructure.Adapters
         }
 
 
-        public void Save(Envelope envelope)
+        public void Save(Envelope envelope, string userId)
         {
-            using SqliteConnection currConnection = CreateConnection();
-            currConnection.Open();
+            using SqliteConnection connection = CreateConnection();
+            connection.Open();
 
-            //Update the ENVELOPES core db fields to match in memory fields
-            string updateEnvelopeCommand = "UPDATE Envelopes SET Name = @Name, IsActive = @IsActive, TargetAmount = @TargetAmount, RuleAmount = @RuleAmount WHERE Id = @Id";            
+            using SqliteTransaction dbTransaction = connection.BeginTransaction();
+            string envelopeId = envelope.Id.ToString();
 
-            using SqliteCommand envelopeCmd = currConnection.CreateCommand();
-            envelopeCmd.CommandText = updateEnvelopeCommand;
-            envelopeCmd.Parameters.AddWithValue("@Id", envelope.Id.ToString());
-            envelopeCmd.Parameters.AddWithValue("@Name", envelope.Name);
-            envelopeCmd.Parameters.AddWithValue("@IsActive", envelope.IsActive ? 1 : 0);
-            envelopeCmd.Parameters.AddWithValue(
-     "@TargetAmount",
-     envelope.TargetAmount.HasValue
-         ? envelope.TargetAmount.Value
-         : DBNull.Value
- );
-            var recurringRule = envelope.GetRecurringRule();
-
-            envelopeCmd.Parameters.AddWithValue(
-                "@RuleAmount",
-                recurringRule != null
-                    ? recurringRule.RuleAmount
-                    : DBNull.Value
-            );
-            envelopeCmd.ExecuteNonQuery();
-
-            //delete db's version of envelopes TRANSACTIONS
-            string deleteCurrentTransactionsCommand = "DELETE FROM Transactions WHERE EnvelopeId = @EnvelopeId";
-            using SqliteCommand deleteTransactionsCmd = currConnection.CreateCommand();
-            deleteTransactionsCmd.CommandText = deleteCurrentTransactionsCommand;
-            deleteTransactionsCmd.Parameters.AddWithValue("@EnvelopeId", envelope.Id.ToString());
-            deleteTransactionsCmd.ExecuteNonQuery();
-
-            // Re-persist the envelope's transactions to match the in-memory collection
-            foreach (var transaction in envelope.GetTransactions())
+            try
             {
-                string insertTransactions = "INSERT INTO Transactions (Id, Description, Amount, Direction, OccurredOn, EnvelopeId) VALUES (@Id, @Description, @Amount, @Direction, @OccurredOn, @EnvelopeId)";
-                using SqliteCommand transactionInserts = currConnection.CreateCommand();
-                transactionInserts.CommandText = insertTransactions;
-                transactionInserts.Parameters.AddWithValue("@Id", transaction.Id.ToString());
-                transactionInserts.Parameters.AddWithValue("@Description", transaction.Description);
-                transactionInserts.Parameters.AddWithValue("@Amount", transaction.Amount);
-                transactionInserts.Parameters.AddWithValue("@Direction", transaction.Direction.ToString());
-                transactionInserts.Parameters.AddWithValue("@OccurredOn", transaction.OccurredOn.ToString());
-                transactionInserts.Parameters.AddWithValue("@EnvelopeId", envelope.Id.ToString());
-                transactionInserts.ExecuteNonQuery();
+                // 1. Confirm that this envelope belongs to the signed-in user.
+                using SqliteCommand checkOwner = connection.CreateCommand();
+                checkOwner.Transaction = dbTransaction;
+                checkOwner.CommandText =
+                    "SELECT * FROM Envelopes WHERE Id = @EnvelopeId AND UserId = @UserId";
+                checkOwner.Parameters.AddWithValue("@EnvelopeId", envelopeId);
+                checkOwner.Parameters.AddWithValue("@UserId", userId);
+
+                using (SqliteDataReader reader = checkOwner.ExecuteReader())
+                {
+                    if (!reader.Read())
+                    {
+                        throw new KeyNotFoundException($"Envelope '{envelopeId}' was not found.");
+                    }
+                }
+
+                // 2. Update the envelope's fields to match in memory's.
+                using SqliteCommand updateEnvelope = connection.CreateCommand();
+                updateEnvelope.Transaction = dbTransaction;
+                updateEnvelope.CommandText = """
+            UPDATE Envelopes
+            SET Name = @Name,
+                IsActive = @IsActive,
+                TargetAmount = @TargetAmount,
+                RuleAmount = @RuleAmount
+            WHERE Id = @EnvelopeId AND UserId = @UserId
+            """;
+
+                updateEnvelope.Parameters.AddWithValue("@EnvelopeId", envelopeId);
+                updateEnvelope.Parameters.AddWithValue("@UserId", userId);
+                updateEnvelope.Parameters.AddWithValue("@Name", envelope.Name);
+                updateEnvelope.Parameters.AddWithValue("@IsActive", envelope.IsActive ? 1 : 0);
+                updateEnvelope.Parameters.AddWithValue(
+                    "@TargetAmount",
+                    envelope.TargetAmount.HasValue ? envelope.TargetAmount.Value : DBNull.Value);
+
+                var recurringRule = envelope.GetRecurringRule();
+                updateEnvelope.Parameters.AddWithValue(
+                    "@RuleAmount",
+                    recurringRule != null ? recurringRule.RuleAmount : DBNull.Value);
+
+                if (updateEnvelope.ExecuteNonQuery() != 1)
+                {
+                    throw new KeyNotFoundException($"Envelope '{envelopeId}' was not found.");
+                }
+
+                // 3. Remove this envelope's previously saved transaction history.
+                using SqliteCommand deleteTransactions = connection.CreateCommand();
+                deleteTransactions.Transaction = dbTransaction;
+                deleteTransactions.CommandText =
+                    "DELETE FROM Transactions WHERE EnvelopeId = @EnvelopeId";
+                deleteTransactions.Parameters.AddWithValue("@EnvelopeId", envelopeId);
+                deleteTransactions.ExecuteNonQuery();
+
+                // 4. Write the history currently held by the envelope.
+                foreach (var transaction in envelope.GetTransactions())
+                {
+                    using SqliteCommand insert = connection.CreateCommand();
+                    insert.Transaction = dbTransaction;
+                    insert.CommandText = """
+                INSERT INTO Transactions
+                    (Id, Description, Amount, Direction, OccurredOn, EnvelopeId)
+                VALUES
+                    (@Id, @Description, @Amount, @Direction, @OccurredOn, @EnvelopeId)
+                """;
+
+                    insert.Parameters.AddWithValue("@Id", transaction.Id.ToString());
+                    insert.Parameters.AddWithValue("@Description", transaction.Description);
+                    insert.Parameters.AddWithValue("@Amount", transaction.Amount);
+                    insert.Parameters.AddWithValue("@Direction", transaction.Direction.ToString());
+                    insert.Parameters.AddWithValue("@OccurredOn", transaction.OccurredOn.ToString());
+                    insert.Parameters.AddWithValue("@EnvelopeId", envelopeId);
+                    insert.ExecuteNonQuery();
+                }
+
+                dbTransaction.Commit();
+            }
+            catch
+            {
+                dbTransaction.Rollback();
+                throw;
             }
         }
+
 
         public void Add(Envelope envelope)
         {
@@ -297,7 +341,7 @@ namespace SinkingFunds.Infrastructure.Adapters
             }
         }
 
-        public IEnumerable<Envelope> GetAll()
+        public IEnumerable<Envelope> GetAll(string userId)
         {
             List<Guid> envelopeIds = new List<Guid>();
 
@@ -305,9 +349,10 @@ namespace SinkingFunds.Infrastructure.Adapters
             {
                 currConnection.Open();
 
-                string getAllCommand = "SELECT Id FROM Envelopes";
+                string getAllCommand = "SELECT Id FROM Envelopes WHERE UserId = @UserId";
                 using SqliteCommand commandObj = currConnection.CreateCommand();
                 commandObj.CommandText = getAllCommand;
+                commandObj.Parameters.AddWithValue("@UserId", userId);
 
                 using SqliteDataReader envelopesReader = commandObj.ExecuteReader();
 
@@ -325,33 +370,67 @@ namespace SinkingFunds.Infrastructure.Adapters
 
             foreach (Guid envelopeId in envelopeIds)
             {
-                Envelope fullEnvelope = GetById(envelopeId);
+                Envelope fullEnvelope = GetById(envelopeId, userId);
                 envelopesList.Add(fullEnvelope);
             }
 
             return envelopesList;
         }
 
-        public void Delete(Guid envelopeId)
+        public void Delete(Guid envelopeId, string userId)
         {
-            //throw new NotImplementedException();
-            using SqliteConnection currConnection = CreateConnection();
-            currConnection.Open();
+            using SqliteConnection connection = CreateConnection();
+            connection.Open();
 
-            //Delete Transactions
-            string deleteTransactionsCommand = "DELETE FROM Transactions WHERE EnvelopeId = @EnvelopeId";
-            using SqliteCommand deleteTransactionsCommandObj = currConnection.CreateCommand();
-            deleteTransactionsCommandObj.CommandText = deleteTransactionsCommand;
-            deleteTransactionsCommandObj.Parameters.AddWithValue("@EnvelopeId", envelopeId.ToString());
-            deleteTransactionsCommandObj.ExecuteNonQuery();
+            using SqliteTransaction dbTransaction = connection.BeginTransaction();
+            string id = envelopeId.ToString();
 
-            //Delete Envelopes
-            string deleteEnvelopesCommand = "DELETE FROM Envelopes WHERE Id = @Id";
-            using SqliteCommand deleteEnvelopesCommandObj = currConnection.CreateCommand();
-            deleteEnvelopesCommandObj.CommandText = deleteEnvelopesCommand;
-            deleteEnvelopesCommandObj.Parameters.AddWithValue("@Id", envelopeId.ToString());
-            deleteEnvelopesCommandObj.ExecuteNonQuery();
+            try
+            {
+                // Check that the envelope belongs to this user before deleting anything.
+                using SqliteCommand checkOwner = connection.CreateCommand();
+                checkOwner.Transaction = dbTransaction;
+                checkOwner.CommandText =
+                    "SELECT * FROM Envelopes WHERE Id = @EnvelopeId AND UserId = @UserId";
+                checkOwner.Parameters.AddWithValue("@EnvelopeId", id);
+                checkOwner.Parameters.AddWithValue("@UserId", userId);
 
+                using (SqliteDataReader reader = checkOwner.ExecuteReader())
+                {
+                    if (!reader.Read())
+                    {
+                        throw new KeyNotFoundException($"Envelope '{id}' was not found.");
+                    }
+                }
+
+                // Delete the envelope's deposits and withdrawals.
+                using SqliteCommand deleteTransactions = connection.CreateCommand();
+                deleteTransactions.Transaction = dbTransaction;
+                deleteTransactions.CommandText =
+                    "DELETE FROM Transactions WHERE EnvelopeId = @EnvelopeId";
+                deleteTransactions.Parameters.AddWithValue("@EnvelopeId", id);
+                deleteTransactions.ExecuteNonQuery();
+
+                // Delete the envelope itself.
+                using SqliteCommand deleteEnvelope = connection.CreateCommand();
+                deleteEnvelope.Transaction = dbTransaction;
+                deleteEnvelope.CommandText =
+                    "DELETE FROM Envelopes WHERE Id = @EnvelopeId AND UserId = @UserId";
+                deleteEnvelope.Parameters.AddWithValue("@EnvelopeId", id);
+                deleteEnvelope.Parameters.AddWithValue("@UserId", userId);
+
+                if (deleteEnvelope.ExecuteNonQuery() != 1)
+                {
+                    throw new KeyNotFoundException($"Envelope '{id}' was not found.");
+                }
+
+                dbTransaction.Commit();
+            }
+            catch
+            {
+                dbTransaction.Rollback();
+                throw;
+            }
         }
     }
 }
